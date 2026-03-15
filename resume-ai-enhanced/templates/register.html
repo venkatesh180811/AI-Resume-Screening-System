@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Register — RecruitAI{% endblock %}
+{% block extra_css %}
+<style>
+.auth-wrap { min-height: calc(100vh - 64px); display: flex; align-items: center; justify-content: center; padding: 40px 24px; }
+.auth-wrap::before { content:''; position:absolute; top:0; left:50%; transform:translateX(-50%); width:600px; height:500px; background: radial-gradient(ellipse, rgba(108,99,255,.1) 0%, transparent 65%); pointer-events:none; }
+.auth-card { width:100%; max-width:500px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 40px; position:relative;z-index:1; }
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 13px; font-weight: 600; font-family: 'Syne', sans-serif; margin-bottom: 7px; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card fade-up">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px">
+      <div class="nav-logo-icon"><i class="fas fa-brain"></i></div>
+      <span style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800">Recruit<span style="color:var(--accent2)">AI</span></span>
+    </div>
+    <h1 style="font-size:26px;margin-bottom:6px">Create Account</h1>
+    <p style="color:var(--text2);font-size:14px;margin-bottom:28px">Join as a candidate and let AI match you to your perfect job</p>
+    <form method="POST">
+      <div class="grid-2" style="gap:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Full Name *</label>
+          <input type="text" name="name" placeholder="John Doe" required>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Mobile Number *</label>
+          <input type="tel" name="phone" placeholder="9876543210" required pattern="[0-9]{10}">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label>Email Address *</label>
+        <input type="email" name="email" placeholder="your@email.com" required>
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" name="location" placeholder="City, State">
+      </div>
+      <div class="form-group">
+        <label>Password *</label>
+        <div style="position:relative">
+          <input type="password" name="password" id="pw" placeholder="Min 8 characters" required minlength="6">
+          <button type="button" onclick="togglePw()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text2);cursor:pointer;padding:0"><i class="fas fa-eye" id="pw-icon"></i></button>
+        </div>
+      </div>
+      <div style="background:var(--bg3);border-radius:10px;padding:14px;margin-bottom:20px;font-size:13px;color:var(--text2)">
+        <i class="fas fa-shield-alt" style="color:var(--green);margin-right:6px"></i>
+        Your data is protected. We evaluate candidates purely on merit — no demographic bias.
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:15px">
+        <i class="fas fa-user-plus"></i> Create Account
+      </button>
+    </form>
+    <div style="text-align:center;margin-top:20px;font-size:14px;color:var(--text2)">
+      Already have an account? <a href="/login" style="color:var(--accent2);font-weight:600">Sign In</a>
+    </div>
+  </div>
+</div>
+<script>
+function togglePw() {
+  const input = document.getElementById('pw');
+  const icon = document.getElementById('pw-icon');
+  if (input.type === 'password') { input.type='text'; icon.className='fas fa-eye-slash'; }
+  else { input.type='password'; icon.className='fas fa-eye'; }
+}
+</script>
+{% endblock %}

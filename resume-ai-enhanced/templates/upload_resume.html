@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Upload Resume — RecruitAI{% endblock %}
+{% block extra_css %}
+<style>
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; font-size: 13px; font-weight: 600; font-family: 'Syne', sans-serif; margin-bottom: 7px; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
+.form-hint { font-size: 12px; color: var(--text2); margin-top: 5px; }
+.drop-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 48px 24px; text-align: center; cursor: pointer; transition: all .2s; background: var(--bg3); }
+.drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: rgba(108,99,255,.05); }
+.drop-zone .icon { font-size: 40px; color: var(--border2); margin-bottom: 12px; }
+.drop-zone.has-file { border-color: var(--green); background: rgba(34,197,94,.05); }
+.drop-zone.has-file .icon { color: var(--green); }
+.bert-demo { padding: 16px; background: linear-gradient(135deg, rgba(108,99,255,.08), rgba(6,182,212,.05)); border: 1px solid rgba(108,99,255,.2); border-radius: var(--radius); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="main-content" style="max-width:700px;margin:0 auto">
+  <div class="page-header fade-up">
+    <a href="/candidate/dashboard" style="color:var(--text2);font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:12px"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+    <h1><i class="fas fa-upload" style="color:var(--accent2);margin-right:10px"></i>Upload Resume</h1>
+    <p>Our BERT-powered NLP will parse and analyze your resume automatically</p>
+  </div>
+  <!-- BERT info -->
+  <div class="bert-demo fade-up fade-up-1" style="margin-bottom:24px">
+    <div style="display:flex;align-items:flex-start;gap:12px">
+      <div style="font-size:24px">🤖</div>
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:6px">Powered by Sentence-BERT NLP</div>
+        <div style="font-size:13px;color:var(--text2)">Our AI extracts skills, education, experience, and certifications using BERT-based NLP models. Your profile is then semantically matched against job requirements for bias-free evaluation.</div>
+      </div>
+    </div>
+  </div>
+  <form method="POST" enctype="multipart/form-data" class="fade-up fade-up-2">
+    <div class="card">
+      <!-- File upload -->
+      <div class="form-group">
+        <label>Resume File *</label>
+        <div class="drop-zone" id="drop-zone" onclick="document.getElementById('resume-input').click()">
+          <div class="icon"><i class="fas fa-file-upload" id="drop-icon"></i></div>
+          <div id="drop-text" style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:6px">Drop your resume here</div>
+          <div style="font-size:13px;color:var(--text2)">Supports PDF, DOC, DOCX • Max 16MB</div>
+          <input type="file" name="resume" id="resume-input" accept=".pdf,.doc,.docx" required style="display:none" onchange="handleFile(this)">
+        </div>
+      </div>
+      <!-- Skills -->
+      <div class="form-group">
+        <label>Technical Skills *</label>
+        <input type="text" name="skills" id="skills-input" placeholder="Python, React, AWS, Docker, Machine Learning..." required>
+        <div class="form-hint">Comma-separated list. Be thorough — this directly affects your AI score.</div>
+        <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:5px" id="skill-chips"></div>
+      </div>
+      <div class="grid-2" style="gap:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Years of Experience *</label>
+          <input type="number" name="experience" min="0" max="40" placeholder="e.g. 3" required>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Education *</label>
+          <select name="education" required>
+            <option value="">Select education level</option>
+            <option>Ph.D.</option>
+            <option>M.Tech/M.S.</option>
+            <option>MBA</option>
+            <option>MCA</option>
+            <option>B.Tech/B.E.</option>
+            <option>BCA</option>
+            <option>B.Sc.</option>
+            <option>Diploma</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label>Certifications</label>
+        <input type="text" name="certifications" placeholder="AWS Certified Developer, Google ML Certificate...">
+        <div class="form-hint">Comma-separated. Each certification adds significantly to your score.</div>
+      </div>
+      <div class="form-group">
+        <label>Projects</label>
+        <input type="text" name="projects" placeholder="E-commerce Platform, ML Pipeline, REST API...">
+        <div class="form-hint">Comma-separated project names.</div>
+      </div>
+      <!-- Bias removal note -->
+      <div style="padding:14px;background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.2);border-radius:10px;margin-bottom:20px;font-size:13px">
+        <div style="display:flex;align-items:flex-start;gap:10px">
+          <i class="fas fa-shield-alt" style="color:var(--green);font-size:18px;margin-top:2px;flex-shrink:0"></i>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:4px;color:var(--green)">Bias-Free Evaluation Guarantee</div>
+            <div style="color:var(--text2)">Your name, gender, age, and demographics are <strong>never used</strong> in scoring. We evaluate purely on technical skills, experience, education, projects, and certifications.</div>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:13px;font-size:15px">
+        <i class="fas fa-brain"></i> Upload & Analyze with AI
+      </button>
+    </div>
+  </form>
+</div>
+<script>
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    const input = document.getElementById('resume-input');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    handleFile(input);
+  }
+});
+function handleFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  dropZone.classList.add('has-file');
+  document.getElementById('drop-icon').className = 'fas fa-check-circle';
+  document.getElementById('drop-text').textContent = file.name;
+}
+document.getElementById('skills-input').addEventListener('input', function() {
+  const chips = document.getElementById('skill-chips');
+  const skills = this.value.split(',').map(s => s.trim()).filter(Boolean);
+  chips.innerHTML = skills.map(s => `<span class="skill-tag">${s}</span>`).join('');
+});
+</script>
+{% endblock %}

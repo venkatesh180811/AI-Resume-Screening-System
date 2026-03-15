@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Applicants — {{ job.title }}{% endblock %}
+{% block extra_css %}
+<style>
+.candidate-row { padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); margin-bottom: 12px; transition: all .2s; }
+.candidate-row:hover { border-color: var(--border2); }
+.rank-badge { width: 32px; height: 32px; border-radius: 50%; display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;flex-shrink:0; }
+.rank-1 { background: linear-gradient(135deg, #eab308, #f59e0b); color: #fff; }
+.rank-2 { background: linear-gradient(135deg, #9ca3af, #6b7280); color: #fff; }
+.rank-3 { background: linear-gradient(135deg, #b45309, #92400e); color: #fff; }
+.rank-n { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+.score-bar { height: 8px; border-radius: 4px; background: var(--bg3); overflow: hidden; width: 80px; }
+.score-fill { height: 100%; border-radius: 4px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header fade-up">
+    <a href="/hr/dashboard" style="color:var(--text2);font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:12px">
+      <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+    <h1>{{ job.title }} — Applicants</h1>
+    <p>{{ applicants|length }} application(s) ranked by AI score</p>
+  </div>
+  <!-- Job summary -->
+  <div class="card fade-up fade-up-1" style="margin-bottom:24px;padding:20px">
+    <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:13px">
+      <span><i class="fas fa-building" style="color:var(--accent2);margin-right:6px"></i>{{ job.department }}</span>
+      <span><i class="fas fa-map-marker-alt" style="color:var(--accent2);margin-right:6px"></i>{{ job.location }}</span>
+      <span><i class="fas fa-rupee-sign" style="color:var(--green);margin-right:6px"></i>{{ job.salary }}</span>
+      <span><i class="fas fa-graduation-cap" style="color:var(--cyan);margin-right:6px"></i>{{ job.education }}</span>
+      <span><i class="fas fa-clock" style="color:var(--orange);margin-right:6px"></i>{{ job.experience }}+ years</span>
+    </div>
+  </div>
+  <!-- Applicants list -->
+  <div class="fade-up fade-up-2">
+    {% if not applicants %}
+    <div class="card" style="text-align:center;padding:48px">
+      <i class="fas fa-users" style="font-size:40px;color:var(--border2);margin-bottom:16px"></i>
+      <h3 style="color:var(--text2)">No applicants yet</h3>
+    </div>
+    {% else %}
+    {% for app in applicants %}
+    <div class="candidate-row">
+      <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap">
+        <!-- Rank -->
+        <div class="rank-badge {{ 'rank-1' if loop.index==1 else 'rank-2' if loop.index==2 else 'rank-3' if loop.index==3 else 'rank-n' }}">#{{ loop.index }}</div>
+        <!-- Avatar -->
+        <div class="avatar">{{ app.user.avatar }}</div>
+        <!-- Info -->
+        <div style="flex:1;min-width:200px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px">{{ app.user.name }}</span>
+            <span class="badge {{ 'badge-green' if app.status == 'shortlisted' else 'badge-red' }}">
+              <i class="fas fa-{{ 'check' if app.status=='shortlisted' else 'times' }}"></i> {{ app.status|title }}
+            </span>
+          </div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:8px">
+            {{ app.user.email }}
+            {% if app.user.get('phone') %} • {{ app.user.phone }}{% endif %}
+            • Applied {{ app.applied }}
+          </div>
+          <!-- Scores grid -->
+          <div style="display:flex;gap:16px;flex-wrap:wrap">
+            {% for label, val in [('Skills', app.skills_score), ('Exp', app.exp_score), ('Edu', app.edu_score), ('Projects', app.proj_score), ('Certs', app.cert_score)] %}
+            <div style="text-align:center;min-width:52px">
+              <div style="font-size:11px;color:var(--text2);margin-bottom:3px">{{ label }}</div>
+              <div class="score-bar"><div class="score-fill" style="width:{{ val }}%;background:{{ 'var(--green)' if val>=70 else 'var(--orange)' if val>=50 else 'var(--red)' }}"></div></div>
+              <div style="font-size:11px;font-weight:600;margin-top:2px;color:{{ 'var(--green)' if val>=70 else 'var(--orange)' if val>=50 else 'var(--red)' }}">{{ val }}%</div>
+            </div>
+            {% endfor %}
+          </div>
+          <!-- Matched skills -->
+          <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px">
+            {% for s in app.get('matched_skills',[])[:5] %}<span class="skill-tag matched"><i class="fas fa-check" style="font-size:9px"></i>{{ s }}</span>{% endfor %}
+            {% for s in app.get('missing_skills',[])[:3] %}<span class="skill-tag missing"><i class="fas fa-times" style="font-size:9px"></i>{{ s }}</span>{% endfor %}
+          </div>
+          <!-- Reason -->
+          {% if app.status == 'shortlisted' and app.get('selection_reason') %}
+          <div style="margin-top:8px;padding:8px 12px;background:rgba(34,197,94,.07);border-left:3px solid var(--green);border-radius:0 6px 6px 0;font-size:12px;color:var(--text2)">
+            <i class="fas fa-check-circle" style="color:var(--green);margin-right:5px"></i>{{ app.selection_reason }}
+          </div>
+          {% elif app.status == 'rejected' and app.get('rejection_reason') %}
+          <div style="margin-top:8px;padding:8px 12px;background:rgba(239,68,68,.07);border-left:3px solid var(--red);border-radius:0 6px 6px 0;font-size:12px;color:var(--text2)">
+            <i class="fas fa-times-circle" style="color:var(--red);margin-right:5px"></i>{{ app.rejection_reason }}
+          </div>
+          {% endif %}
+        </div>
+        <!-- Score + actions -->
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0">
+          <div style="text-align:center">
+            <div style="font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:{{ 'var(--green)' if app.score>=70 else 'var(--orange)' if app.score>=50 else 'var(--red)' }}">{{ app.score }}</div>
+            <div style="font-size:11px;color:var(--text2)">AI Score</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+            {% if app.resume and app.resume.get('filename') %}
+            <a href="/hr/resume/download/{{ app.resume.filename }}" class="btn btn-secondary btn-sm"><i class="fas fa-download"></i> Resume</a>
+            {% endif %}
+            {% if app.status != 'shortlisted' %}
+            <button class="btn btn-success btn-sm" onclick="shortlist({{ app.id }}, this)"><i class="fas fa-check"></i> Shortlist</button>
+            {% endif %}
+            {% if app.status != 'rejected' %}
+            <button class="btn btn-danger btn-sm" onclick="rejectModal({{ app.id }})"><i class="fas fa-times"></i> Reject</button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+</div>
+<!-- Reject modal -->
+<div id="reject-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:480px;margin:24px">
+    <h3 style="margin-bottom:16px"><i class="fas fa-times-circle" style="color:var(--red);margin-right:8px"></i>Reject with Feedback</h3>
+    <div style="margin-bottom:16px">
+      <label style="display:block;font-size:13px;color:var(--text2);margin-bottom:8px;font-family:'Syne',sans-serif;text-transform:uppercase;letter-spacing:.05em">Rejection Feedback</label>
+      <textarea id="reject-feedback" rows="4" placeholder="Provide constructive feedback to help the candidate improve...">Missing required technical skills. Please work on the areas highlighted in the AI analysis.</textarea>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-secondary" onclick="closeRejectModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="rejectConfirm()"><i class="fas fa-times"></i> Reject & Send Notification</button>
+    </div>
+  </div>
+</div>
+<script>
+let rejectAppId = null;
+async function shortlist(appId, btn) {
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+  const res = await fetch(`/hr/application/${appId}/shortlist`, {method:'POST'});
+  const data = await res.json();
+  if (data.success) location.reload();
+  else { btn.disabled=false; btn.innerHTML='<i class="fas fa-check"></i> Shortlist'; alert('Error: '+data.error); }
+}
+function rejectModal(appId) {
+  rejectAppId = appId;
+  document.getElementById('reject-modal').style.display='flex';
+}
+function closeRejectModal() { document.getElementById('reject-modal').style.display='none'; }
+async function rejectConfirm() {
+  const feedback = document.getElementById('reject-feedback').value;
+  const res = await fetch(`/hr/application/${rejectAppId}/reject`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({feedback})});
+  const data = await res.json();
+  if (data.success) { closeRejectModal(); location.reload(); }
+  else alert('Error: '+data.error);
+}
+</script>
+{% endblock %}

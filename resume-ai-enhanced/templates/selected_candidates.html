@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Selected Candidates — RecruitAI{% endblock %}
+{% block extra_css %}
+<style>
+.candidate-card { padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);margin-bottom:12px;transition:all .2s; }
+.candidate-card:hover { border-color:var(--green);transform:translateY(-1px); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header fade-up" style="display:flex;justify-content:space-between;align-items:flex-start">
+    <div>
+      <a href="/hr/dashboard" style="color:var(--text2);font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:12px"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+      <h1><i class="fas fa-user-check" style="color:var(--green);margin-right:10px"></i>Selected Candidates</h1>
+      <p>{{ candidates|length }} candidate(s) shortlisted across all jobs, ranked by AI score</p>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-success" onclick="window.print()"><i class="fas fa-print"></i> Print List</button>
+      <button class="btn btn-secondary" onclick="exportCSV()"><i class="fas fa-file-csv"></i> Export CSV</button>
+    </div>
+  </div>
+  {% if not candidates %}
+  <div class="card fade-up" style="text-align:center;padding:60px">
+    <i class="fas fa-user-check" style="font-size:48px;color:var(--border2);margin-bottom:16px"></i>
+    <h3 style="color:var(--text2)">No candidates shortlisted yet</h3>
+    <p style="color:var(--text2);font-size:14px;margin-top:8px">Candidates scoring ≥70% are automatically shortlisted.</p>
+  </div>
+  {% else %}
+  <div class="fade-up fade-up-1" id="candidates-table">
+    {% for app in candidates %}
+    <div class="candidate-card" data-name="{{ app.user.name }}" data-email="{{ app.user.email }}" data-job="{{ app.job.title }}" data-score="{{ app.score }}">
+      <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap">
+        <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--green2),var(--green));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;color:#fff;flex-shrink:0">#{{ loop.index }}</div>
+        <div class="avatar">{{ app.user.avatar }}</div>
+        <div style="flex:1;min-width:200px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+            <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px">{{ app.user.name }}</span>
+            <span class="badge badge-green"><i class="fas fa-check"></i> Shortlisted</span>
+            <span class="badge badge-blue">{{ app.job.title }}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:8px">
+            <i class="fas fa-envelope" style="margin-right:4px"></i>{{ app.user.email }}
+            {% if app.user.get('phone') %} &nbsp;•&nbsp; <i class="fas fa-phone" style="margin-right:4px"></i>{{ app.user.phone }}{% endif %}
+            &nbsp;•&nbsp; Applied {{ app.applied }}
+          </div>
+          {% if app.get('selection_reason') %}
+          <div style="padding:8px 12px;background:rgba(34,197,94,.07);border-left:3px solid var(--green);border-radius:0 6px 6px 0;font-size:12px;color:var(--text2);margin-bottom:8px">
+            <i class="fas fa-robot" style="color:var(--green);margin-right:5px"></i><b>AI Reason:</b> {{ app.selection_reason }}
+          </div>
+          {% endif %}
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            {% if app.resume %}
+            <div style="font-size:12px;color:var(--text2)"><i class="fas fa-graduation-cap" style="margin-right:4px"></i>{{ app.resume.education }}</div>
+            <div style="font-size:12px;color:var(--text2)"><i class="fas fa-clock" style="margin-right:4px"></i>{{ app.resume.experience }} years exp.</div>
+            <div style="font-size:12px;color:var(--text2)"><i class="fas fa-certificate" style="margin-right:4px"></i>{{ app.resume.certifications|length }} cert(s)</div>
+            {% endif %}
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0">
+          <div style="text-align:center">
+            <div style="font-family:'Syne',sans-serif;font-size:34px;font-weight:800;color:var(--green)">{{ app.score }}</div>
+            <div style="font-size:11px;color:var(--text2)">AI Score</div>
+          </div>
+          {% if app.resume and app.resume.get('filename') %}
+          <a href="/hr/resume/download/{{ app.resume.filename }}" class="btn btn-success btn-sm">
+            <i class="fas fa-download"></i> Download Resume
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+<script>
+function exportCSV() {
+  const rows = [['Rank','Name','Email','Phone','Job','Score','Reason']];
+  document.querySelectorAll('.candidate-card').forEach((c, i) => {
+    const reason = c.querySelector('em') ? c.querySelector('em').textContent : '';
+    rows.push([i+1, c.dataset.name, c.dataset.email, '', c.dataset.job, c.dataset.score, reason]);
+  });
+  const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'selected_candidates.csv';
+  a.click();
+}
+</script>
+{% endblock %}

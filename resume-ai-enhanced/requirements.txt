@@ -1,0 +1,7 @@
+flask>=3.0.0
+werkzeug>=3.0.0
+# Optional - for production BERT scoring:
+# sentence-transformers>=2.2.0
+# scikit-learn>=1.3.0
+# spacy>=3.7.0
+# numpy>=1.24.0

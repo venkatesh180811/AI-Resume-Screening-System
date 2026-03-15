@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Candidate Dashboard — RecruitAI{% endblock %}
+{% block extra_css %}
+<style>
+.app-card { padding:18px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);margin-bottom:12px;transition:all .2s; }
+.app-card:hover { border-color:var(--border2); }
+.score-ring { font-family:'Syne',sans-serif;font-size:28px;font-weight:800; }
+.job-apply-card { padding:16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);cursor:pointer;transition:all .2s; }
+.job-apply-card:hover { border-color:var(--accent);transform:translateY(-2px); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="main-content">
+  <!-- Welcome header -->
+  <div class="page-header fade-up" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px">
+    <div>
+      <h1>Welcome back, {{ user.name.split()[0] }}! 👋</h1>
+      <p>Manage your applications and track your AI evaluation results.</p>
+    </div>
+    <a href="/candidate/upload" class="btn btn-primary"><i class="fas fa-upload"></i> {{ 'Update Resume' if resume else 'Upload Resume' }}</a>
+  </div>
+  <!-- Notifications -->
+  {% if notifications %}
+  <div class="fade-up fade-up-1" style="margin-bottom:20px">
+    {% for n in notifications %}
+    <div class="alert alert-{{ 'success' if n.type=='shortlist' else 'error' if n.type=='rejection' else 'info' }}">
+      <i class="fas fa-{{ 'check-circle' if n.type=='shortlist' else 'times-circle' if n.type=='rejection' else 'bell' }}"></i>
+      {{ n.message }}
+    </div>
+    {% endfor %}
+    <div style="text-align:right"><button class="btn btn-secondary btn-sm" onclick="markAllRead()">Mark all read</button></div>
+  </div>
+  {% endif %}
+  <div class="grid-2" style="align-items:start;gap:20px">
+    <!-- Left: Profile + Resume -->
+    <div class="fade-up fade-up-2">
+      <!-- Candidate profile -->
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+          <div class="avatar" style="width:60px;height:60px;font-size:20px">{{ user.avatar }}</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700">{{ user.name }}</div>
+            <div style="font-size:13px;color:var(--text2)">{{ user.email }}</div>
+            {% if user.get('location') %}<div style="font-size:12px;color:var(--text2);margin-top:2px"><i class="fas fa-map-marker-alt" style="margin-right:4px"></i>{{ user.location }}</div>{% endif %}
+          </div>
+          <a href="/profile" class="btn btn-secondary btn-sm" style="margin-left:auto"><i class="fas fa-edit"></i> Edit</a>
+        </div>
+        {% if user.get('summary') %}<p style="font-size:13px;color:var(--text2);padding:10px;background:var(--bg3);border-radius:8px">{{ user.summary }}</p>{% endif %}
+        <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--text2)">
+          {% if user.get('phone') %}<span><i class="fas fa-phone" style="margin-right:4px"></i>{{ user.phone }}</span>{% endif %}
+          {% if user.get('linkedin') %}<a href="https://{{ user.linkedin }}" style="color:var(--text2)"><i class="fab fa-linkedin" style="color:#0a66c2;margin-right:4px"></i>LinkedIn</a>{% endif %}
+          {% if user.get('github') %}<a href="https://{{ user.github }}" style="color:var(--text2)"><i class="fab fa-github" style="margin-right:4px"></i>GitHub</a>{% endif %}
+        </div>
+      </div>
+      <!-- Resume card -->
+      {% if resume %}
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+          <h3 style="font-size:16px"><i class="fas fa-file-alt" style="color:var(--accent2);margin-right:8px"></i>My Resume</h3>
+          <a href="/candidate/upload" class="btn btn-secondary btn-sm"><i class="fas fa-sync-alt"></i> Update</a>
+        </div>
+        <div class="grid-2" style="gap:12px;margin-bottom:14px">
+          <div style="padding:10px;background:var(--bg3);border-radius:8px;font-size:13px">
+            <div style="color:var(--text2);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Education</div>
+            <div>{{ resume.education }}</div>
+          </div>
+          <div style="padding:10px;background:var(--bg3);border-radius:8px;font-size:13px">
+            <div style="color:var(--text2);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Experience</div>
+            <div>{{ resume.experience }} years</div>
+          </div>
+        </div>
+        <div style="margin-bottom:10px">
+          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Skills ({{ resume.skills|length }})</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px">
+            {% for s in resume.skills %}<span class="skill-tag">{{ s }}</span>{% endfor %}
+          </div>
+        </div>
+        {% if resume.certifications %}
+        <div style="margin-top:10px">
+          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Certifications</div>
+          {% for c in resume.certifications %}<div style="font-size:13px;padding:5px 0;border-bottom:1px solid var(--border)"><i class="fas fa-certificate" style="color:var(--yellow);margin-right:8px"></i>{{ c }}</div>{% endfor %}
+        </div>
+        {% endif %}
+        {% if resume.projects %}
+        <div style="margin-top:10px">
+          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Projects</div>
+          {% for p in resume.projects %}<div style="font-size:13px;padding:5px 0;border-bottom:1px solid var(--border)"><i class="fas fa-code-branch" style="color:var(--cyan);margin-right:8px"></i>{{ p }}</div>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="card" style="margin-bottom:16px;text-align:center;padding:32px;border:2px dashed var(--border)">
+        <i class="fas fa-upload" style="font-size:32px;color:var(--border2);margin-bottom:12px"></i>
+        <h3 style="font-size:16px;margin-bottom:8px">No Resume Uploaded</h3>
+        <p style="color:var(--text2);font-size:13px;margin-bottom:16px">Upload your resume to start applying for jobs</p>
+        <a href="/candidate/upload" class="btn btn-primary"><i class="fas fa-upload"></i> Upload Resume</a>
+      </div>
+      {% endif %}
+    </div>
+    <!-- Right: Applications + Jobs -->
+    <div class="fade-up fade-up-3">
+      <!-- My applications -->
+      <div style="margin-bottom:16px">
+        <h2 style="font-size:18px;margin-bottom:14px">My Applications ({{ applications|length }})</h2>
+        {% if not applications %}
+        <div class="card" style="text-align:center;padding:32px;border:2px dashed var(--border)">
+          <i class="fas fa-paper-plane" style="font-size:32px;color:var(--border2);margin-bottom:12px"></i>
+          <p style="color:var(--text2);font-size:14px">You haven't applied to any jobs yet.</p>
+        </div>
+        {% endif %}
+        {% for app in applications %}
+        <div class="app-card">
+          <div style="display:flex;align-items:flex-start;gap:12px">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap">
+                <span style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700">{{ app.job.title }}</span>
+                <span class="badge {{ 'badge-green' if app.status=='shortlisted' else 'badge-red' }}">
+                  <i class="fas fa-{{ 'check' if app.status=='shortlisted' else 'times' }}"></i> {{ app.status|title }}
+                </span>
+              </div>
+              <div style="font-size:12px;color:var(--text2);margin-bottom:10px">
+                <i class="fas fa-map-marker-alt" style="margin-right:4px"></i>{{ app.job.location }} • Applied {{ app.applied }}
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                {% for label, val in [('Skills', app.skills_score), ('Exp', app.exp_score), ('Edu', app.edu_score)] %}
+                <div style="text-align:center;min-width:44px">
+                  <div style="font-size:10px;color:var(--text2)">{{ label }}</div>
+                  <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:{{ 'var(--green)' if val>=70 else 'var(--orange)' if val>=50 else 'var(--red)' }}">{{ val }}%</div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            <div style="margin-left:auto;text-align:center;flex-shrink:0">
+              <div class="score-ring" style="color:{{ 'var(--green)' if app.score>=70 else 'var(--orange)' if app.score>=50 else 'var(--red)' }}">{{ app.score }}</div>
+              <div style="font-size:10px;color:var(--text2)">Score</div>
+              <a href="/candidate/analysis/{{ app.id }}" class="btn btn-secondary btn-sm" style="margin-top:8px;font-size:11px">Analysis</a>
+            </div>
+          </div>
+          {% if app.status == 'shortlisted' and app.get('selection_reason') %}
+          <div style="margin-top:10px;padding:8px 12px;background:rgba(34,197,94,.07);border-left:3px solid var(--green);border-radius:0 6px 6px 0;font-size:12px;color:var(--text2)">
+            <i class="fas fa-robot" style="color:var(--green);margin-right:5px"></i>{{ app.selection_reason }}
+          </div>
+          {% elif app.status == 'rejected' and app.get('rejection_reason') %}
+          <div style="margin-top:10px;padding:8px 12px;background:rgba(239,68,68,.07);border-left:3px solid var(--red);border-radius:0 6px 6px 0;font-size:12px;color:var(--text2)">
+            <i class="fas fa-robot" style="color:var(--red);margin-right:5px"></i>{{ app.rejection_reason }}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <!-- Available jobs -->
+      {% if jobs %}
+      <h2 style="font-size:18px;margin-bottom:14px">Available Jobs</h2>
+      {% for job in jobs[:4] %}
+      <div class="job-apply-card" id="job-{{ job.id }}" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:4px">{{ job.title }}</div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:8px">
+              <i class="fas fa-map-marker-alt" style="margin-right:4px"></i>{{ job.location }} &nbsp;•&nbsp; ₹{{ job.salary }}
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:3px">
+              {% for s in job.skills[:4] %}<span class="skill-tag" style="font-size:11px;padding:2px 8px">{{ s }}</span>{% endfor %}
+            </div>
+          </div>
+          {% if resume %}
+          <button class="btn btn-primary btn-sm" onclick="applyJob({{ job.id }})" id="apply-{{ job.id }}">
+            <i class="fas fa-paper-plane"></i> Apply
+          </button>
+          {% else %}
+          <a href="/candidate/upload" class="btn btn-secondary btn-sm">Upload CV First</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      <a href="/jobs" class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:8px">View All Jobs <i class="fas fa-arrow-right" style="font-size:12px"></i></a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<!-- Apply loading modal -->
+<div id="apply-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:380px;text-align:center;padding:40px">
+    <div style="font-size:40px;margin-bottom:16px">🤖</div>
+    <h3 style="margin-bottom:8px">AI Analyzing Resume...</h3>
+    <p style="color:var(--text2);font-size:14px">BERT is evaluating your profile against job requirements</p>
+    <div style="margin-top:20px;display:flex;gap:6px;justify-content:center">
+      <div class="pulse" style="width:8px;height:8px;background:var(--accent);border-radius:50%;animation-delay:.0s"></div>
+      <div class="pulse" style="width:8px;height:8px;background:var(--accent);border-radius:50%;animation-delay:.3s"></div>
+      <div class="pulse" style="width:8px;height:8px;background:var(--accent);border-radius:50%;animation-delay:.6s"></div>
+    </div>
+  </div>
+</div>
+<script>
+async function applyJob(jobId) {
+  document.getElementById('apply-modal').style.display='flex';
+  const btn = document.getElementById('apply-'+jobId);
+  btn.disabled=true;
+  try {
+    const res = await fetch(`/candidate/apply/${jobId}`, {method:'POST'});
+    const data = await res.json();
+    if (data.redirect) window.location.href = data.redirect;
+    else if (data.error) { document.getElementById('apply-modal').style.display='none'; alert(data.error); btn.disabled=false; }
+  } catch(e) { document.getElementById('apply-modal').style.display='none'; alert('Error. Please try again.'); btn.disabled=false; }
+}
+async function markAllRead() {
+  await fetch('/api/notifications/mark-read', {method:'POST'});
+  location.reload();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}AI Analysis — RecruitAI{% endblock %}
+{% block extra_css %}
+<style>
+.score-dim { padding:14px;border-radius:10px;background:var(--bg3);border:1px solid var(--border); }
+.score-dim .dim-label { font-size:12px;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em; }
+.score-dim .dim-val { font-family:'Syne',sans-serif;font-size:24px;font-weight:800; }
+.q-item { padding:14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);margin-bottom:10px;display:flex;gap:12px;align-items:flex-start; }
+.q-num { width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;font-family:'Syne',sans-serif;color:#fff;flex-shrink:0;margin-top:1px; }
+.rec-card { padding:16px;border-radius:10px;background:var(--surface);border:1px solid var(--border);margin-bottom:10px;transition:all .2s; }
+.rec-card:hover { border-color:var(--accent); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header fade-up">
+    <a href="/candidate/dashboard" style="color:var(--text2);font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:12px"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+    <h1>AI Analysis Report</h1>
+    <p>Detailed BERT-powered evaluation for <strong>{{ job.title }}</strong></p>
+  </div>
+  <!-- Overall score -->
+  <div class="card fade-up fade-up-1" style="margin-bottom:24px;background:linear-gradient(135deg,{{ 'rgba(34,197,94,.08)' if application.status=='shortlisted' else 'rgba(239,68,68,.08)' }},transparent);border-color:{{ 'var(--green)' if application.status=='shortlisted' else 'var(--red)' }}">
+    <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+      <div style="text-align:center">
+        <div style="font-family:'Syne',sans-serif;font-size:72px;font-weight:800;line-height:1;color:{{ 'var(--green)' if application.score>=70 else 'var(--orange)' if application.score>=50 else 'var(--red)' }}">{{ application.score }}</div>
+        <div style="font-size:14px;color:var(--text2)">AI Score / 100</div>
+      </div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <span class="badge {{ 'badge-green' if application.status=='shortlisted' else 'badge-red' }}" style="font-size:14px;padding:6px 16px">
+            <i class="fas fa-{{ 'check-circle' if application.status=='shortlisted' else 'times-circle' }}"></i>
+            {{ '🎉 SHORTLISTED!' if application.status=='shortlisted' else '❌ NOT SELECTED' }}
+          </span>
+        </div>
+        <div style="font-size:14px;margin-bottom:8px;color:var(--text2)">Applied: {{ application.applied }}</div>
+        {% if application.status == 'shortlisted' and application.get('selection_reason') %}
+        <div style="padding:10px 14px;background:rgba(34,197,94,.08);border-left:3px solid var(--green);border-radius:0 8px 8px 0;font-size:13px;color:var(--text)">
+          <i class="fas fa-robot" style="color:var(--green);margin-right:6px"></i><strong>AI Reason for Selection:</strong> {{ application.selection_reason }}
+        </div>
+        {% elif application.get('rejection_reason') %}
+        <div style="padding:10px 14px;background:rgba(239,68,68,.08);border-left:3px solid var(--red);border-radius:0 8px 8px 0;font-size:13px;color:var(--text)">
+          <i class="fas fa-robot" style="color:var(--red);margin-right:6px"></i><strong>AI Reason for Rejection:</strong> {{ application.rejection_reason }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <!-- Score breakdown -->
+  <div class="fade-up fade-up-2" style="margin-bottom:24px">
+    <h2 style="font-size:18px;margin-bottom:14px"><i class="fas fa-chart-pie" style="color:var(--accent2);margin-right:8px"></i>Score Breakdown</h2>
+    <div class="grid-4" style="gap:10px">
+      {% for label, val, icon, color in [('Skills Match', application.skills_score, 'code', 'var(--accent2)'), ('Experience', application.exp_score, 'briefcase', 'var(--cyan)'), ('Education', application.edu_score, 'graduation-cap', 'var(--yellow)'), ('Projects', application.proj_score, 'code-branch', 'var(--green)'), ('Certifications', application.cert_score, 'certificate', 'var(--orange)')] %}
+      <div class="score-dim">
+        <div class="dim-label"><i class="fas fa-{{ icon }}" style="color:{{ color }};margin-right:4px"></i>{{ label }}</div>
+        <div class="dim-val" style="color:{{ 'var(--green)' if val>=70 else 'var(--orange)' if val>=50 else 'var(--red)' }}">{{ val }}%</div>
+        <div class="progress-bar" style="margin-top:8px">
+          <div class="progress-fill {{ 'high' if val>=70 else 'mid' if val>=50 else 'low' }}" style="width:{{ val }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <!-- Skills analysis -->
+  <div class="grid-2" style="margin-bottom:24px;gap:16px">
+    <div class="card fade-up fade-up-2">
+      <h3 style="font-size:16px;margin-bottom:14px"><i class="fas fa-check-circle" style="color:var(--green);margin-right:8px"></i>Matched Skills</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        {% if application.get('matched_skills') %}
+          {% for s in application.matched_skills %}<span class="skill-tag matched"><i class="fas fa-check" style="font-size:9px"></i>{{ s }}</span>{% endfor %}
+        {% else %}
+          <span style="color:var(--text2);font-size:13px">No skills matched</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card fade-up fade-up-3">
+      <h3 style="font-size:16px;margin-bottom:14px"><i class="fas fa-times-circle" style="color:var(--red);margin-right:8px"></i>Missing Skills</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        {% if application.get('missing_skills') %}
+          {% for s in application.missing_skills %}<span class="skill-tag missing"><i class="fas fa-times" style="font-size:9px"></i>{{ s }}</span>{% endfor %}
+        {% else %}
+          <span style="color:var(--green);font-size:13px"><i class="fas fa-check" style="margin-right:4px"></i>All key skills matched!</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <!-- Skill gaps with resources -->
+  {% if skill_gaps %}
+  <div class="card fade-up" style="margin-bottom:24px">
+    <h2 style="font-size:18px;margin-bottom:16px"><i class="fas fa-lightbulb" style="color:var(--yellow);margin-right:8px"></i>Learning Resources for Skill Gaps</h2>
+    <div class="grid-2" style="gap:12px">
+      {% for gap in skill_gaps %}
+      <div style="padding:14px;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:8px;color:var(--accent2)">{{ gap.skill }}</div>
+        {% for resource in gap.resources %}
+        <div style="font-size:12px;padding:4px 0;color:var(--text2);display:flex;align-items:center;gap:6px">
+          <i class="fas fa-play-circle" style="color:var(--cyan);font-size:10px"></i>{{ resource }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <!-- Interview questions (only for shortlisted) -->
+  {% if application.status == 'shortlisted' %}
+  <div class="card fade-up" style="margin-bottom:24px">
+    <h2 style="font-size:18px;margin-bottom:16px"><i class="fas fa-comments" style="color:var(--cyan);margin-right:8px"></i>AI-Generated Interview Questions</h2>
+    <div style="padding:10px 14px;background:rgba(6,182,212,.08);border-radius:8px;font-size:13px;color:var(--cyan);margin-bottom:16px;border:1px solid rgba(6,182,212,.2)">
+      <i class="fas fa-info-circle" style="margin-right:6px"></i>These questions are generated specifically for you based on your skills matched to the job requirements.
+    </div>
+    {% for q in interview_questions %}
+    <div class="q-item">
+      <div class="q-num">{{ loop.index }}</div>
+      <div style="font-size:14px;flex:1">{{ q }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <!-- Recommendations for rejected -->
+  {% if recommendations %}
+  <div class="fade-up" style="margin-bottom:24px">
+    <h2 style="font-size:18px;margin-bottom:16px"><i class="fas fa-star" style="color:var(--yellow);margin-right:8px"></i>Recommended Jobs for You</h2>
+    {% for rec in recommendations %}
+    <div class="rec-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:4px">{{ rec.job.title }}</div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:8px">{{ rec.job.department }} • {{ rec.job.location }} • ₹{{ rec.job.salary }}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px">
+            {% for s in rec.job.skills[:5] %}<span class="skill-tag" style="font-size:11px">{{ s }}</span>{% endfor %}
+          </div>
+        </div>
+        <div style="text-align:center;flex-shrink:0">
+          <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--green)">{{ rec.match_score }}%</div>
+          <div style="font-size:11px;color:var(--text2)">Match</div>
+          <a href="/jobs/{{ rec.job.id }}" class="btn btn-primary btn-sm" style="margin-top:8px">Apply</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

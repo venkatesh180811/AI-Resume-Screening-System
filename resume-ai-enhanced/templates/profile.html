@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}My Profile — RecruitAI{% endblock %}
+{% block extra_css %}
+<style>
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; font-size: 13px; font-weight: 600; font-family: 'Syne', sans-serif; margin-bottom: 7px; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
+.section-title { font-size: 17px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header fade-up">
+    <h1><i class="fas fa-user-circle" style="color:var(--accent2);margin-right:10px"></i>My Profile</h1>
+    <p>Manage your personal information and account settings</p>
+  </div>
+  <div class="grid-2" style="align-items:start">
+    <!-- Profile card -->
+    <div class="fade-up fade-up-1">
+      <div class="card" style="text-align:center;margin-bottom:16px">
+        <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;font-family:'Syne',sans-serif;color:#fff;margin:0 auto 16px">{{ user.avatar or user.name[:2]|upper }}</div>
+        <h2 style="font-size:22px;margin-bottom:4px">{{ user.name }}</h2>
+        <div style="color:var(--text2);font-size:14px;margin-bottom:12px">{{ user.email }}</div>
+        <span class="badge {{ 'badge-blue' if user.role == 'hr' else 'badge-green' }}">
+          <i class="fas fa-{{ 'user-tie' if user.role == 'hr' else 'user' }}"></i>
+          {{ 'HR / Admin' if user.role == 'hr' else 'Candidate' }}
+        </span>
+        {% if user.location %}<div style="margin-top:12px;font-size:13px;color:var(--text2)"><i class="fas fa-map-marker-alt" style="margin-right:5px"></i>{{ user.location }}</div>{% endif %}
+        {% if user.phone %}<div style="margin-top:6px;font-size:13px;color:var(--text2)"><i class="fas fa-phone" style="margin-right:5px"></i>{{ user.phone }}</div>{% endif %}
+        {% if user.summary %}<div style="margin-top:14px;font-size:13px;color:var(--text2);text-align:left;padding:12px;background:var(--bg3);border-radius:8px">{{ user.summary }}</div>{% endif %}
+      </div>
+      {% if user.role == 'candidate' %}
+      <div class="card">
+        <div class="section-title" style="color:var(--cyan)"><i class="fas fa-link"></i> Social Links</div>
+        <div style="font-size:13px">
+          {% if user.linkedin %}<div style="margin-bottom:8px"><i class="fab fa-linkedin" style="color:#0a66c2;margin-right:8px"></i>{{ user.linkedin }}</div>{% endif %}
+          {% if user.github %}<div><i class="fab fa-github" style="margin-right:8px"></i>{{ user.github }}</div>{% endif %}
+          {% if not user.linkedin and not user.github %}<div style="color:var(--text2)">No social links added yet.</div>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    <!-- Edit form -->
+    <div class="fade-up fade-up-2">
+      <div class="card">
+        <form method="POST">
+          <div class="section-title" style="color:var(--accent2)"><i class="fas fa-edit"></i> Edit Profile</div>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" name="name" value="{{ user.name }}" required>
+          </div>
+          <div class="grid-2" style="gap:14px">
+            <div class="form-group" style="margin-bottom:0">
+              <label>Mobile Number</label>
+              <input type="tel" name="phone" value="{{ user.get('phone','') }}" placeholder="10-digit number">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label>Location</label>
+              <input type="text" name="location" value="{{ user.get('location','') }}" placeholder="City, State">
+            </div>
+          </div>
+          {% if user.role == 'hr' %}
+          <div class="grid-2" style="gap:14px;margin-top:14px">
+            <div class="form-group" style="margin-bottom:0">
+              <label>Company</label>
+              <input type="text" name="company" value="{{ user.get('company','') }}">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label>Department</label>
+              <input type="text" name="department" value="{{ user.get('department','') }}">
+            </div>
+          </div>
+          {% else %}
+          <div class="grid-2" style="gap:14px;margin-top:14px">
+            <div class="form-group" style="margin-bottom:0">
+              <label>LinkedIn</label>
+              <input type="text" name="linkedin" value="{{ user.get('linkedin','') }}" placeholder="linkedin.com/in/...">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label>GitHub</label>
+              <input type="text" name="github" value="{{ user.get('github','') }}" placeholder="github.com/...">
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:14px">
+            <label>Professional Summary</label>
+            <textarea name="summary" rows="3" placeholder="Brief professional summary...">{{ user.get('summary','') }}</textarea>
+          </div>
+          {% endif %}
+          <button type="submit" class="btn btn-primary" style="margin-top:8px"><i class="fas fa-save"></i> Save Changes</button>
+        </form>
+      </div>
+      <!-- Password change -->
+      <div class="card" style="margin-top:16px">
+        <form method="POST">
+          <div class="section-title" style="color:var(--orange)"><i class="fas fa-lock"></i> Change Password</div>
+          <div class="form-group">
+            <label>Current Password</label>
+            <input type="password" name="current_password" placeholder="Enter current password">
+          </div>
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" name="new_password" placeholder="Enter new password (min 6 chars)">
+          </div>
+          <button type="submit" class="btn btn-secondary"><i class="fas fa-key"></i> Update Password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

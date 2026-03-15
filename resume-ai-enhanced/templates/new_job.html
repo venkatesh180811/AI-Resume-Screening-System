@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Post New Job — RecruitAI{% endblock %}
+{% block extra_css %}
+<style>
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; font-size: 13px; font-weight: 600; font-family: 'Syne', sans-serif; margin-bottom: 7px; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
+.form-hint { font-size: 12px; color: var(--text2); margin-top: 5px; }
+.section-title { font-size: 16px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="main-content" style="max-width:780px;margin:0 auto">
+  <div class="page-header fade-up">
+    <a href="/hr/dashboard" style="color:var(--text2);font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:12px"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+    <h1><i class="fas fa-plus-circle" style="color:var(--accent2);margin-right:10px"></i>Post New Job</h1>
+    <p>Create a job posting. AI will automatically match and rank candidates against these requirements.</p>
+  </div>
+
+  <form method="POST" class="fade-up fade-up-1">
+    <div class="card" style="margin-bottom:16px">
+      <div class="section-title" style="color:var(--accent2)"><i class="fas fa-briefcase"></i> Basic Information</div>
+      <div class="form-group">
+        <label>Job Title *</label>
+        <input type="text" name="title" placeholder="e.g. Senior Python Developer" required>
+      </div>
+      <div class="grid-2" style="gap:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Department *</label>
+          <input type="text" name="department" placeholder="e.g. Engineering" required>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Location *</label>
+          <input type="text" name="location" placeholder="e.g. Remote, Bangalore" required>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label>Job Description *</label>
+        <textarea name="description" rows="5" placeholder="Describe the role, responsibilities, and what you're looking for..." required></textarea>
+      </div>
+      <div class="grid-2" style="gap:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Salary Range</label>
+          <input type="text" name="salary" placeholder="e.g. 15-25 LPA">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Job Type</label>
+          <select name="type">
+            <option>Full-time</option>
+            <option>Part-time</option>
+            <option>Contract</option>
+            <option>Internship</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label>Number of Openings</label>
+        <input type="number" name="openings" value="1" min="1" max="100">
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="section-title" style="color:var(--cyan)"><i class="fas fa-tools"></i> Requirements (Used for AI Scoring)</div>
+      <div class="form-group">
+        <label>Required Skills * <span style="color:var(--accent2);font-size:11px;text-transform:none;letter-spacing:0">(comma-separated)</span></label>
+        <input type="text" name="skills" id="skills-input" placeholder="Python, Django, REST API, Docker, AWS, PostgreSQL..." required oninput="updateChips()">
+        <div class="form-hint">These skills are weighted 30% in AI candidate scoring. Be specific and comprehensive.</div>
+        <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:5px" id="skill-chips"></div>
+      </div>
+      <div class="grid-2" style="gap:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Minimum Experience (years) *</label>
+          <input type="number" name="experience" min="0" max="20" placeholder="3" required>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Minimum Education *</label>
+          <select name="education" required>
+            <option value="">Select minimum education</option>
+            <option>B.Tech/B.E.</option>
+            <option>M.Tech/M.S.</option>
+            <option>MBA</option>
+            <option>MCA</option>
+            <option>Ph.D.</option>
+            <option>Any Graduate</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI scoring preview -->
+    <div class="card" style="margin-bottom:20px;background:linear-gradient(135deg,rgba(108,99,255,.06),rgba(6,182,212,.03));border-color:rgba(108,99,255,.2)">
+      <div class="section-title" style="color:var(--accent2)"><i class="fas fa-brain"></i> AI Scoring Weights Applied</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
+        {% for label, pct, color in [('Skills Match','30%','var(--accent2)'),('Experience','20%','var(--cyan)'),('Semantic Similarity','20%','var(--accent)'),('Education','15%','var(--yellow)'),('Projects','10%','var(--green)'),('Certifications','5%','var(--orange)')] %}
+        <div style="padding:10px;background:var(--bg3);border-radius:8px;text-align:center">
+          <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:{{ color }}">{{ pct }}</div>
+          <div style="font-size:11px;color:var(--text2)">{{ label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div style="margin-top:12px;font-size:13px;color:var(--text2);padding:10px;background:rgba(34,197,94,.05);border-radius:8px;border-left:3px solid var(--green)">
+        <i class="fas fa-shield-alt" style="color:var(--green);margin-right:5px"></i>
+        Candidates scoring <strong style="color:var(--text)">≥70%</strong> will be automatically shortlisted. All evaluation is <strong style="color:var(--text)">bias-free</strong> — no demographic data is used.
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;font-size:16px">
+      <i class="fas fa-rocket"></i> Post Job & Enable AI Matching
+    </button>
+  </form>
+</div>
+<script>
+function updateChips() {
+  const chips = document.getElementById('skill-chips');
+  const skills = document.getElementById('skills-input').value.split(',').map(s => s.trim()).filter(Boolean);
+  chips.innerHTML = skills.map(s => `<span class="skill-tag">${s}</span>`).join('');
+}
+</script>
+{% endblock %}

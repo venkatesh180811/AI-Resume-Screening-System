@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Browse Jobs — RecruitAI{% endblock %}
+{% block extra_css %}
+<style>
+.job-card { padding:24px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);transition:all .25s;display:flex;flex-direction:column;gap:14px; }
+.job-card:hover { border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--glow); }
+.job-card .job-title { font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text);text-decoration:none; }
+.job-card .job-title:hover { color:var(--accent2); }
+.job-meta { display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--text2); }
+.job-meta span { display:flex;align-items:center;gap:5px; }
+.job-meta span i { color:var(--accent2);font-size:11px; }
+.filter-bar { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header fade-up" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+    <div>
+      <h1><i class="fas fa-briefcase" style="color:var(--accent2);margin-right:10px"></i>Job Listings</h1>
+      <p>{{ jobs|length }} open position(s) — Apply with AI-powered resume matching</p>
+    </div>
+    {% if not session.get('user_id') %}
+    <a href="/register" class="btn btn-primary"><i class="fas fa-user-plus"></i> Register to Apply</a>
+    {% endif %}
+  </div>
+
+  <!-- Filter bar -->
+  <div class="filter-bar fade-up fade-up-1">
+    <i class="fas fa-filter" style="color:var(--text2)"></i>
+    <input type="text" id="search-input" placeholder="Search jobs, skills, department..." style="flex:1;min-width:180px;max-width:320px" oninput="filterJobs()">
+    <select id="location-filter" onchange="filterJobs()" style="min-width:140px;width:auto">
+      <option value="">All Locations</option>
+      {% for job in jobs %}
+      <option>{{ job.location }}</option>
+      {% endfor %}
+    </select>
+    <select id="dept-filter" onchange="filterJobs()" style="min-width:160px;width:auto">
+      <option value="">All Departments</option>
+      {% set depts = jobs|map(attribute='department')|unique|list %}
+      {% for dept in depts %}<option>{{ dept }}</option>{% endfor %}
+    </select>
+    <span id="count-label" style="font-size:13px;color:var(--text2);white-space:nowrap">{{ jobs|length }} jobs</span>
+  </div>
+
+  <!-- Jobs grid -->
+  <div id="jobs-grid" class="grid-2 fade-up fade-up-2">
+    {% for job in jobs %}
+    <div class="job-card"
+         data-title="{{ job.title|lower }}"
+         data-skills="{{ job.skills|join(' ')|lower }}"
+         data-dept="{{ job.department|lower }}"
+         data-location="{{ job.location|lower }}">
+      <div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px">
+          <a href="/jobs/{{ job.id }}" class="job-title">{{ job.title }}</a>
+          {% if job.applied %}
+          <span class="badge {{ 'badge-green' if job.app_status=='shortlisted' else 'badge-red' if job.app_status=='rejected' else 'badge-blue' }}">
+            {{ job.app_status|title if job.app_status else 'Applied' }}
+          </span>
+          {% endif %}
+        </div>
+        <div class="job-meta">
+          <span><i class="fas fa-building"></i>{{ job.department }}</span>
+          <span><i class="fas fa-map-marker-alt"></i>{{ job.location }}</span>
+          <span style="color:var(--green);font-weight:600"><i class="fas fa-rupee-sign"></i>{{ job.salary }}</span>
+          <span><i class="fas fa-clock"></i>{{ job.experience }}+ yrs</span>
+          <span><i class="fas fa-graduation-cap"></i>{{ job.education }}</span>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.6">{{ job.description[:120] }}...</p>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">
+        {% for s in job.skills[:6] %}<span class="skill-tag">{{ s }}</span>{% endfor %}
+        {% if job.skills|length > 6 %}<span class="skill-tag">+{{ job.skills|length - 6 }} more</span>{% endif %}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+        <span style="font-size:12px;color:var(--text2)"><i class="fas fa-calendar" style="margin-right:4px"></i>Posted {{ job.posted }}</span>
+        <div style="display:flex;gap:8px">
+          <a href="/jobs/{{ job.id }}" class="btn btn-secondary btn-sm">View Details</a>
+          {% if is_candidate and not job.applied %}
+          <button class="btn btn-primary btn-sm apply-btn" onclick="quickApply({{ job.id }}, this)">
+            <i class="fas fa-paper-plane"></i> Apply
+          </button>
+          {% elif not session.get('user_id') %}
+          <a href="/login" class="btn btn-primary btn-sm"><i class="fas fa-sign-in-alt"></i> Login to Apply</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div id="no-results" style="display:none;text-align:center;padding:60px;color:var(--text2)">
+    <i class="fas fa-search" style="font-size:40px;margin-bottom:16px;opacity:.3"></i>
+    <h3>No jobs found</h3>
+    <p style="font-size:14px">Try a different search term or filter</p>
+  </div>
+</div>
+
+<!-- Apply loading overlay -->
+<div id="apply-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;align-items:center;justify-content:center">
+  <div class="card" style="max-width:360px;text-align:center;padding:40px">
+    <div style="font-size:40px;margin-bottom:16px">🤖</div>
+    <h3 style="margin-bottom:8px">Analyzing Your Resume...</h3>
+    <p style="color:var(--text2);font-size:14px">BERT is evaluating your profile against the job requirements. This takes just a moment.</p>
+    <div style="display:flex;gap:6px;justify-content:center;margin-top:20px">
+      <div class="pulse" style="width:8px;height:8px;background:var(--accent);border-radius:50%"></div>
+      <div class="pulse" style="width:8px;height:8px;background:var(--accent);border-radius:50%;animation-delay:.3s"></div>
+      <div class="pulse" style="width:8px;height:8px;background:var(--accent);border-radius:50%;animation-delay:.6s"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function filterJobs() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const location = document.getElementById('location-filter').value.toLowerCase();
+  const dept = document.getElementById('dept-filter').value.toLowerCase();
+  const cards = document.querySelectorAll('.job-card');
+  let visible = 0;
+  cards.forEach(c => {
+    const matchSearch = !search || c.dataset.title.includes(search) || c.dataset.skills.includes(search) || c.dataset.dept.includes(search);
+    const matchLoc = !location || c.dataset.location === location;
+    const matchDept = !dept || c.dataset.dept === dept;
+    const show = matchSearch && matchLoc && matchDept;
+    c.parentElement.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  document.getElementById('count-label').textContent = visible + ' job' + (visible !== 1 ? 's' : '');
+  document.getElementById('no-results').style.display = visible === 0 ? 'block' : 'none';
+  document.getElementById('jobs-grid').style.display = visible === 0 ? 'none' : '';
+}
+
+async function quickApply(jobId, btn) {
+  document.getElementById('apply-overlay').style.display = 'flex';
+  btn.disabled = true;
+  try {
+    const res = await fetch(`/candidate/apply/${jobId}`, { method: 'POST' });
+    const data = await res.json();
+    if (data.redirect) window.location.href = data.redirect;
+    else if (data.error) {
+      document.getElementById('apply-overlay').style.display = 'none';
+      alert(data.error);
+      btn.disabled = false;
+    }
+  } catch (e) {
+    document.getElementById('apply-overlay').style.display = 'none';
+    alert('Error. Please try again.');
+    btn.disabled = false;
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}RecruitAI — AI-Powered Recruitment Platform{% endblock %}
+{% block extra_css %}
+<style>
+.hero { padding: 80px 24px 60px; text-align: center; position: relative; overflow: hidden; }
+.hero::before { content:''; position:absolute; top:-100px; left:50%; transform:translateX(-50%); width:700px; height:700px; background: radial-gradient(ellipse, rgba(108,99,255,.12) 0%, transparent 70%); pointer-events:none; }
+.hero h1 { font-size: clamp(36px, 6vw, 72px); font-weight: 800; line-height: 1.1; margin-bottom: 24px; }
+.hero h1 span { background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, var(--cyan) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hero p { font-size: 18px; color: var(--text2); max-width: 580px; margin: 0 auto 36px; }
+.hero-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.hero-btns .btn { padding: 14px 28px; font-size: 16px; border-radius: 12px; }
+.stats-band { display: flex; justify-content: center; gap: 48px; padding: 40px 24px; background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.stat-item { text-align: center; }
+.stat-item .num { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.stat-item .lbl { font-size: 13px; color: var(--text2); margin-top: 4px; }
+.section { padding: 64px 24px; max-width: 1200px; margin: 0 auto; }
+.section-title { font-size: 32px; margin-bottom: 8px; }
+.section-sub { color: var(--text2); margin-bottom: 40px; }
+.feature-card { padding: 28px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); transition: all .3s; position: relative; overflow: hidden; }
+.feature-card::before { content:''; position:absolute; inset:0; background: linear-gradient(135deg, rgba(108,99,255,.04), transparent); opacity:0; transition: opacity .3s; }
+.feature-card:hover { border-color: var(--accent); transform: translateY(-4px); box-shadow: var(--glow); }
+.feature-card:hover::before { opacity:1; }
+.feature-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 16px; }
+.feature-card h3 { font-size: 17px; margin-bottom: 8px; }
+.feature-card p { font-size: 14px; color: var(--text2); }
+.job-mini { padding: 20px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); transition: all .2s; }
+.job-mini:hover { border-color: var(--accent); transform: translateY(-2px); }
+.job-mini h3 { font-size: 16px; margin-bottom: 6px; }
+.step-num { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0; }
+.how-step { display: flex; gap: 20px; align-items: flex-start; }
+.how-step h3 { font-size: 16px; margin-bottom: 6px; }
+.how-step p { font-size: 14px; color: var(--text2); }
+.cta-section { background: linear-gradient(135deg, rgba(108,99,255,.12), rgba(167,139,250,.08)); border: 1px solid rgba(108,99,255,.3); border-radius: 24px; padding: 60px 40px; text-align: center; margin: 0 24px 64px; }
+.cta-section h2 { font-size: 36px; margin-bottom: 16px; }
+.cta-section p { color: var(--text2); font-size: 16px; margin-bottom: 32px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="hero">
+  <div class="fade-up">
+    <div class="badge badge-blue" style="margin-bottom:24px"><i class="fas fa-sparkles"></i> Powered by BERT & Sentence-BERT</div>
+    <h1>Hire Smarter with<br><span>AI-Powered Screening</span></h1>
+    <p>Bias-free candidate evaluation using advanced NLP. Automatically rank, score, and select the best candidates based purely on merit.</p>
+    <div class="hero-btns">
+      <a href="/register" class="btn btn-primary"><i class="fas fa-rocket"></i> Get Started Free</a>
+      <a href="/jobs" class="btn btn-secondary"><i class="fas fa-search"></i> Browse Jobs</a>
+    </div>
+  </div>
+</div>
+<div class="stats-band">
+  <div class="stat-item fade-up fade-up-1"><div class="num">{{ total_jobs }}+</div><div class="lbl">Active Jobs</div></div>
+  <div class="stat-item fade-up fade-up-2"><div class="num">{{ total_candidates }}+</div><div class="lbl">Candidates</div></div>
+  <div class="stat-item fade-up fade-up-3"><div class="num">{{ total_apps }}+</div><div class="lbl">Applications</div></div>
+  <div class="stat-item fade-up"><div class="num">{{ selected }}</div><div class="lbl">Shortlisted</div></div>
+</div>
+
+<!-- Features -->
+<div class="section">
+  <div class="page-header" style="text-align:center">
+    <h2 class="section-title">Everything You Need to Hire Fairly</h2>
+    <p class="section-sub">End-to-end recruitment powered by state-of-the-art AI</p>
+  </div>
+  <div class="grid-3">
+    <div class="feature-card fade-up fade-up-1">
+      <div class="feature-icon" style="background:rgba(108,99,255,.15)"><i class="fas fa-brain" style="color:var(--accent2)"></i></div>
+      <h3>BERT-Powered Scoring</h3>
+      <p>Sentence-BERT semantic similarity analysis extracts skills, education, and experience with human-level understanding.</p>
+    </div>
+    <div class="feature-card fade-up fade-up-2">
+      <div class="feature-icon" style="background:rgba(34,197,94,.15)"><i class="fas fa-balance-scale" style="color:var(--green)"></i></div>
+      <h3>100% Bias-Free Evaluation</h3>
+      <p>No gender, name, age or demographic factors. Pure merit-based assessment on skills, experience, and qualifications.</p>
+    </div>
+    <div class="feature-card fade-up fade-up-3">
+      <div class="feature-icon" style="background:rgba(6,182,212,.15)"><i class="fas fa-comments" style="color:var(--cyan)"></i></div>
+      <h3>AI Chatbot Support</h3>
+      <p>24/7 intelligent assistant answers candidate queries about jobs, resume tips, application status, and interview prep.</p>
+    </div>
+    <div class="feature-card fade-up fade-up-1">
+      <div class="feature-icon" style="background:rgba(249,115,22,.15)"><i class="fas fa-envelope" style="color:var(--orange)"></i></div>
+      <h3>Automated Email Notifications</h3>
+      <p>Instant shortlist invitations and rejection emails with personalized AI feedback sent automatically after evaluation.</p>
+    </div>
+    <div class="feature-card fade-up fade-up-2">
+      <div class="feature-icon" style="background:rgba(234,179,8,.15)"><i class="fas fa-chart-bar" style="color:var(--yellow)"></i></div>
+      <h3>HR Analytics Dashboard</h3>
+      <p>Visual insights on candidate pipeline, skill trends, score distributions, and hiring funnel in real-time.</p>
+    </div>
+    <div class="feature-card fade-up fade-up-3">
+      <div class="feature-icon" style="background:rgba(239,68,68,.15)"><i class="fas fa-question-circle" style="color:var(--red)"></i></div>
+      <h3>AI Interview Questions</h3>
+      <p>Dynamically generated interview questions based on each candidate's specific skills and the job requirements.</p>
+    </div>
+  </div>
+</div>
+
+<!-- How it works -->
+<div style="background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:64px 24px">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="page-header" style="text-align:center;margin-bottom:48px">
+      <h2 class="section-title">How RecruitAI Works</h2>
+      <p class="section-sub">From resume upload to shortlisting in minutes</p>
+    </div>
+    <div class="grid-2" style="max-width:800px;margin:0 auto;gap:32px">
+      <div class="how-step fade-up fade-up-1"><div class="step-num">1</div><div><h3>Upload Resume</h3><p>Candidates upload PDF/DOCX. BERT automatically extracts skills, education, experience, and certifications.</p></div></div>
+      <div class="how-step fade-up fade-up-2"><div class="step-num">2</div><div><h3>AI Scoring</h3><p>Sentence-BERT computes semantic similarity between resume and job description across 5 weighted dimensions.</p></div></div>
+      <div class="how-step fade-up fade-up-3"><div class="step-num">3</div><div><h3>Bias Removal</h3><p>Personal identifiers are stripped. Evaluation is based purely on technical merit, skills, and qualification match.</p></div></div>
+      <div class="how-step fade-up"><div class="step-num">4</div><div><h3>Shortlist & Notify</h3><p>Candidates scoring ≥70% are automatically shortlisted and receive personalized email invitations with feedback.</p></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Featured Jobs -->
+<div class="section">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:32px">
+    <div>
+      <h2 class="section-title">Featured Jobs</h2>
+      <p class="section-sub">Apply with AI-powered resume matching</p>
+    </div>
+    <a href="/jobs" class="btn btn-secondary">View All <i class="fas fa-arrow-right" style="font-size:12px"></i></a>
+  </div>
+  <div class="grid-3">
+    {% for job in jobs %}
+    <a href="/jobs/{{ job.id }}" style="text-decoration:none;color:inherit">
+      <div class="job-mini fade-up fade-up-{{ loop.index }}">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <div style="width:40px;height:40px;border-radius:10px;background:rgba(108,99,255,.15);display:flex;align-items:center;justify-content:center;color:var(--accent2)"><i class="fas fa-briefcase"></i></div>
+          <div><h3>{{ job.title }}</h3><div style="font-size:12px;color:var(--text2)">{{ job.department }}</div></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
+          {% for skill in job.skills[:4] %}<span class="skill-tag">{{ skill }}</span>{% endfor %}
+          {% if job.skills|length > 4 %}<span class="skill-tag">+{{ job.skills|length - 4 }}</span>{% endif %}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text2)">
+          <span><i class="fas fa-map-marker-alt" style="margin-right:5px"></i>{{ job.location }}</span>
+          <span style="color:var(--green);font-weight:600">₹{{ job.salary }}</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta-section fade-up">
+  <h2>Ready to Transform Your Hiring?</h2>
+  <p>Join thousands of companies using RecruitAI for fair, intelligent recruitment.</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+    <a href="/register" class="btn btn-primary" style="padding:14px 28px;font-size:16px"><i class="fas fa-user-plus"></i> Create Free Account</a>
+    <a href="/login" class="btn btn-secondary" style="padding:14px 28px;font-size:16px"><i class="fas fa-sign-in-alt"></i> Login</a>
+  </div>
+</div>
+
+<footer style="background:var(--bg2);border-top:1px solid var(--border);padding:32px 24px;text-align:center">
+  <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin-bottom:8px">Recruit<span style="color:var(--accent2)">AI</span></div>
+  <div style="font-size:13px;color:var(--text2)">AI-Powered Recruitment Platform • Bias-Free Evaluation • BERT/Sentence-BERT Powered</div>
+  <div style="margin-top:16px;display:flex;justify-content:center;gap:16px;font-size:13px">
+    <a href="/jobs" style="color:var(--text2)">Jobs</a>
+    <a href="/login" style="color:var(--text2)">HR Login</a>
+    <a href="/register" style="color:var(--text2)">Register</a>
+  </div>
+</footer>
+{% endblock %}

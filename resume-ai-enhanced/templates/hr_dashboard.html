@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}HR Dashboard — RecruitAI{% endblock %}
+{% block extra_css %}
+<style>
+.stat-card { padding: 24px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); position: relative; overflow: hidden; transition: all .2s; }
+.stat-card:hover { transform: translateY(-2px); border-color: var(--border2); }
+.stat-card .icon { position:absolute; right:20px; top:20px; font-size:28px; opacity:.15; }
+.stat-card .val { font-family:'Syne',sans-serif; font-size:36px; font-weight:800; }
+.stat-card .lbl { font-size:13px; color:var(--text2); margin-top:4px; }
+.stat-card .change { font-size:12px; margin-top:8px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header fade-up" style="display:flex;justify-content:space-between;align-items:flex-start">
+    <div>
+      <h1>HR Dashboard</h1>
+      <p>Welcome back! Here's your recruitment overview.</p>
+    </div>
+    <a href="/hr/jobs/new" class="btn btn-primary"><i class="fas fa-plus"></i> Post New Job</a>
+  </div>
+  <!-- Stats -->
+  <div class="grid-4 fade-up fade-up-1" style="margin-bottom:24px">
+    <div class="stat-card">
+      <i class="fas fa-briefcase icon" style="color:var(--accent)"></i>
+      <div class="val" style="color:var(--accent2)">{{ jobs|length }}</div>
+      <div class="lbl">Active Jobs</div>
+      <div class="change badge badge-blue" style="margin-top:8px">Live</div>
+    </div>
+    <div class="stat-card">
+      <i class="fas fa-file-alt icon" style="color:var(--cyan)"></i>
+      <div class="val" style="color:var(--cyan)">{{ total_apps }}</div>
+      <div class="lbl">Total Applications</div>
+    </div>
+    <div class="stat-card">
+      <i class="fas fa-check-circle icon" style="color:var(--green)"></i>
+      <div class="val" style="color:var(--green)">{{ selected }}</div>
+      <div class="lbl">Shortlisted</div>
+      <div class="change badge badge-green" style="margin-top:8px">{{ ((selected/total_apps*100)|int if total_apps else 0) }}% rate</div>
+    </div>
+    <div class="stat-card">
+      <i class="fas fa-times-circle icon" style="color:var(--red)"></i>
+      <div class="val" style="color:var(--red)">{{ rejected }}</div>
+      <div class="lbl">Rejected</div>
+    </div>
+  </div>
+  <div class="grid-2" style="align-items:start;gap:20px">
+    <!-- Jobs list -->
+    <div class="fade-up fade-up-2">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="font-size:18px">Job Postings</h2>
+        <a href="/hr/jobs/new" class="btn btn-secondary btn-sm"><i class="fas fa-plus"></i> New Job</a>
+      </div>
+      {% for job in jobs %}
+      <div class="card" style="margin-bottom:12px;padding:18px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <a href="/hr/jobs/{{ job.id }}/applicants" style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--text)">{{ job.title }}</a>
+              <span class="badge badge-green">Active</span>
+            </div>
+            <div style="font-size:13px;color:var(--text2);margin-bottom:10px">
+              <span><i class="fas fa-building" style="margin-right:4px"></i>{{ job.department }}</span>
+              <span style="margin:0 8px">•</span>
+              <span><i class="fas fa-map-marker-alt" style="margin-right:4px"></i>{{ job.location }}</span>
+              <span style="margin:0 8px">•</span>
+              <span><i class="fas fa-rupee-sign" style="margin-right:4px"></i>{{ job.salary }}</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px">
+              {% for skill in job.skills[:5] %}<span class="skill-tag">{{ skill }}</span>{% endfor %}
+            </div>
+          </div>
+          <a href="/hr/jobs/{{ job.id }}/applicants" class="btn btn-secondary btn-sm" style="flex-shrink:0;margin-left:12px">
+            View Applicants <i class="fas fa-arrow-right" style="font-size:10px"></i>
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+      <div style="margin-top:12px;display:flex;gap:10px">
+        <a href="/hr/candidates/selected" class="btn btn-success"><i class="fas fa-download"></i> View & Download Selected</a>
+        <a href="/hr/analytics" class="btn btn-secondary"><i class="fas fa-chart-bar"></i> Analytics</a>
+      </div>
+    </div>
+    <!-- Recent applications + top skills -->
+    <div class="fade-up fade-up-3">
+      <div class="card" style="margin-bottom:16px">
+        <h2 style="font-size:18px;margin-bottom:16px">Recent Applications</h2>
+        {% if recent_apps %}
+        {% for app in recent_apps %}
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="avatar" style="width:32px;height:32px;font-size:11px">{{ app.user.avatar }}</div>
+            <div>
+              <div style="font-size:13px;font-weight:600">{{ app.user.name }}</div>
+              <div style="font-size:11px;color:var(--text2)">{{ app.job.title }}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:{{ 'var(--green)' if app.score >= 70 else 'var(--orange)' if app.score >= 50 else 'var(--red)' }}">{{ app.score }}%</span>
+            <span class="badge {{ 'badge-green' if app.status == 'shortlisted' else 'badge-red' }}">{{ app.status|title }}</span>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div style="text-align:center;padding:20px;color:var(--text2);font-size:13px">No applications yet</div>
+        {% endif %}
+      </div>
+      <div class="card">
+        <h2 style="font-size:18px;margin-bottom:16px">Top Skills in Pool</h2>
+        {% for skill, count in top_skills %}
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px">
+            <span>{{ skill }}</span>
+            <span style="color:var(--text2)">{{ count }} candidates</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill accent" style="width:{{ (count / (top_skills[0][1] if top_skills else 1) * 100)|int }}%"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
